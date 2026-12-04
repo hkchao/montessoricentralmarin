@@ -15,6 +15,7 @@ import {
 import { publishAction, saveDraftAction } from "@/app/admin/actions";
 import type { ContentPatch } from "@/lib/content";
 import type { DocContent, ImageContent, SiteContent } from "@/content/defaults";
+import { isRemovedAddedDoc } from "@/content/doc-areas";
 
 type Status = "idle" | "saving" | "saved" | "error";
 
@@ -26,7 +27,7 @@ type ContentContextValue = {
   changeCount: number;
   error?: string;
   setText: (key: string, value: string) => void;
-  updateDoc: (key: string, doc: DocContent) => void;
+  updateDoc: (key: string, doc: DocContent | ((current: DocContent) => DocContent)) => void;
   updateImage: (key: string, image: ImageContent) => void;
   undo: (kind: keyof ContentPatch, key: string) => void;
   flush: () => Promise<void>;
@@ -43,6 +44,8 @@ function diff(current: SiteContent, published: SiteContent): ContentPatch {
     if (published.text[key] !== value) patch.text![key] = value;
   }
   for (const [key, value] of Object.entries(current.docs)) {
+    // A PDF that was added and removed again before it was ever published leaves no trace.
+    if (!published.docs[key] && isRemovedAddedDoc(key, value)) continue;
     if (JSON.stringify(published.docs[key]) !== JSON.stringify(value)) patch.docs![key] = value;
   }
   for (const [key, value] of Object.entries(current.images)) {
@@ -147,12 +150,19 @@ export function ContentProvider({
     [scheduleSave],
   );
 
+  // A function edits the PDF as it is now, which matters once an upload has finished and other edits came first.
   const updateDoc = useCallback(
-    (key: string, doc: DocContent) => {
-      setState((current) => ({ ...current, docs: { ...current.docs, [key]: doc } }));
+    (key: string, doc: DocContent | ((current: DocContent) => DocContent)) => {
+      setState((current) => ({
+        ...current,
+        docs: {
+          ...current.docs,
+          [key]: typeof doc === "function" ? doc(current.docs[key] ?? content.docs[key]) : doc,
+        },
+      }));
       scheduleSave();
     },
-    [scheduleSave],
+    [content.docs, scheduleSave],
   );
 
   const updateImage = useCallback(

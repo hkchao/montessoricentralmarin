@@ -1,13 +1,34 @@
 {
+  "publishedAt": 1796340721000,
   "text": {
-    "home.curriculum.lede": "Children practice math, reading, and writing through practical life skills. The program also offers music, yoga, cooking, gardening, art, athletics, take-home reading, and field trips. Some happen during the school day, while others are available by sign-up. + ",
-    "admissions.tuition.summer.body": "Summer school (June, July, and August) tuition rates are the same as the preceding school year but enrollment is more flexible, allowing for families to plan time away. No sibling discount applied during summer months. Test Text"
+    "home.curriculum.lede": "Children practice math, reading, and writing through practical life skills. The program also offers music, yoga, cooking, gardening, art, athletics, take-home reading, and field trips. Some happen during the school day, while others are available by sign-up. -",
+    "home.calendar.title": "2026-27 - Current School Year Calendar"
   },
   "docs": {
+    "calendar": {
+      "label": "Calendar 2026-27",
+      "href": "/uploads/docs/1796235345778-Calendar-2026-27.pdf",
+      "fileName": "Calendar 2026-27.pdf"
+    },
     "application": {
-      "label": "2026-27 application",
-      "href": "/uploads/docs/1793393078656-2026-27_application.pdf",
-      "fileName": "2026-27_application.pdf"
+      "label": "Application 2027-28",
+      "href": "/uploads/docs/1796072131316-Application-2027-28.pdf",
+      "fileName": "Application 2027-28.pdf"
+    },
+    "enrollment": {
+      "label": "Enrollment Packet 2027-28 (New Students)",
+      "href": "/uploads/docs/1796072187050-Enrollment-Packet-2027-28--New-Students-.pdf",
+      "fileName": "Enrollment Packet 2027-28 (New Students).pdf"
+    },
+    "reEnrollment": {
+      "label": "Re-Enrollment Packet 2027-28 (Returning Students)",
+      "href": "/uploads/docs/1796072194872-Re-Enrollment-Packet-2027-28--Returning-Students-.pdf",
+      "fileName": "Re-Enrollment Packet 2027-28 (Returning Students).pdf"
+    },
+    "tuition": {
+      "label": "Tuition 2027-28 Monthly",
+      "href": "/uploads/docs/1796072089821-Tuition-2027-28-Monthly.pdf",
+      "fileName": "Tuition 2027-28 Monthly.pdf"
     }
   },
   "images": {}
