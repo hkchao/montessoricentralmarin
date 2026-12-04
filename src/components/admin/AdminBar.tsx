@@ -369,7 +369,7 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
 
         <div className="mt-5 space-y-4 text-sm leading-relaxed text-muted">
           <p className="rounded-2xl bg-sun/20 px-4 py-3 font-medium text-navy">
-            Admin mode does not let you add or remove whole sections. You can only edit the text and photos that are already on the page.
+            Admin mode does not let you add or remove whole sections. You can edit the text and photos that are already on the page, and add, remove, or reorder PDFs.
           </p>
           <ul className="list-disc space-y-2.5 pl-5">
             <li>
@@ -379,7 +379,7 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
               <span className="font-semibold text-navy">Photos:</span> use the small image button on a photo to replace it. Keep a similar shape so the crop still fits.
             </li>
             <li>
-              <span className="font-semibold text-navy">PDFs:</span> use the pencil or replace control on a document button to upload a new file.
+              <span className="font-semibold text-navy">PDFs:</span> click a document to replace its file. Use Add PDF below the documents to add one, or Remove to take one away. A removed PDF can be put back with Undo until you publish. Use the up and down arrows to change their order.
             </li>
             <li>
               <span className="font-semibold text-navy">Page & Device:</span> jump between site pages, or preview phone, tablet, and desktop widths.

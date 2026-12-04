@@ -36,7 +36,7 @@ function uploadPath(url: string) {
 }
 
 /** The published content with uploads pointed at their committed copies, so the snapshot stands alone. */
-export function snapshotOf(patch: ContentPatch) {
+export function snapshotOf(patch: ContentPatch, publishedAt: number) {
   const uploads = new Map<string, string>();
   const local = (url: string) => {
     if (!isBlobUrl(url)) return url;
@@ -50,7 +50,7 @@ export function snapshotOf(patch: ContentPatch) {
   const images = Object.fromEntries(
     Object.entries(patch.images ?? {}).map(([key, image]) => [key, { ...image, src: local(image.src) }]),
   );
-  const snapshot: ContentPatch = { text: patch.text ?? {}, docs, images };
+  const snapshot = { publishedAt, text: patch.text ?? {}, docs, images };
   return { json: `${JSON.stringify(snapshot, null, 2)}\n`, uploads };
 }
 
@@ -86,7 +86,12 @@ async function gh<T>(cfg: NonNullable<ReturnType<typeof config>>, path: string, 
   return (await res.json()) as T;
 }
 
-async function commitOnce(cfg: NonNullable<ReturnType<typeof config>>, published: ContentPatch, changes: ContentPatch) {
+async function commitOnce(
+  cfg: NonNullable<ReturnType<typeof config>>,
+  published: ContentPatch,
+  changes: ContentPatch,
+  publishedAt: number,
+) {
   const ref = await gh<{ object: { sha: string } }>(cfg, `/git/ref/heads/${cfg.branch}`);
   const parent = ref.object.sha;
   const commit = await gh<{ tree: { sha: string } }>(cfg, `/git/commits/${parent}`);
@@ -96,7 +101,7 @@ async function commitOnce(cfg: NonNullable<ReturnType<typeof config>>, published
   );
   const existing = new Set(tree.tree.filter((item) => item.type === "blob").map((item) => item.path));
 
-  const { json, uploads } = snapshotOf(published);
+  const { json, uploads } = snapshotOf(published, publishedAt);
   const entries: TreeEntry[] = [{ path: SNAPSHOT_PATH, mode: "100644", type: "blob", content: json }];
 
   for (const [path, url] of uploads) {
@@ -134,16 +139,20 @@ async function commitOnce(cfg: NonNullable<ReturnType<typeof config>>, published
 }
 
 /** Commits the published content and its uploaded files to GitHub. Never throws. */
-export async function commitPublished(published: ContentPatch, changes: ContentPatch): Promise<GitSyncResult> {
+export async function commitPublished(
+  published: ContentPatch,
+  changes: ContentPatch,
+  publishedAt: number,
+): Promise<GitSyncResult> {
   const cfg = config();
   if (!cfg) return { status: "skipped" };
   try {
     try {
-      return await commitOnce(cfg, published, changes);
+      return await commitOnce(cfg, published, changes, publishedAt);
     } catch (err) {
       // 422 on the ref update means someone pushed in between; rebuild on the new head once.
       if ((err as { status?: number }).status !== 422) throw err;
-      return await commitOnce(cfg, published, changes);
+      return await commitOnce(cfg, published, changes, publishedAt);
     }
   } catch (err) {
     console.error("[git-sync] unable to commit published content", err);

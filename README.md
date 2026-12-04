@@ -30,9 +30,19 @@ npm run start
 
 ## Admin publish and git
 
-Publishing in admin updates the live site from Vercel Blob immediately. When `GITHUB_SYNC_TOKEN` is set, each publish also commits a copy to GitHub: `src/content/published.json` (every admin override, with uploads pointed at their git copies) and the uploaded PDFs and images under `public/uploads/`. `vercel.json` skips the Vercel build for commits that only touch those paths, since the site already reads them from Blob. If the commit fails, the publish still goes live and admin shows a warning.
+Publishing in admin updates the live site from Vercel Blob immediately. When `GITHUB_SYNC_TOKEN` is set, each publish also commits a copy to GitHub: `src/content/published.json` (every admin override, with uploads pointed at their git copies) and the uploaded PDFs and images under `public/uploads/`. `vercel.json` skips the Vercel build for commits that only touch those paths, since live sites read them from Blob. If the commit fails, the publish still goes live and admin shows a warning.
+
+A local dev server also reads `src/content/published.json` and shows whichever is newer by `publishedAt`: that file or the newest publish in its Blob store. So after a `git pull`, localhost shows what another deployment published (for example the fork serving the `.org` domain). Live sites never render from that file.
 
 Run `git pull` before editing locally so admin commits don't conflict with your work.
+
+## PDFs in admin
+
+PDFs appear in three areas, listed with their built-in PDFs in `src/content/doc-areas.ts`: the Admissions "Application forms" list (`admissions.downloads`), the Admissions tuition button (`admissions.tuition`), and the Home calendar button (`home.calendar`). In admin, each area ends with an Add PDF button, and each PDF has Remove and, once the area holds more than one, up and down arrows.
+
+- **Added PDFs** are stored in `docs` under `<area>.added.<time added>` and show after the built-in ones, oldest first.
+- **Removed PDFs** get the area in their `hiddenIn` list, so a PDF shown in two areas (tuition, calendar) can leave one and stay in the other. Publishing drops a removed added PDF along with its uploaded file. A built-in one keeps its entry, or the default would show again.
+- **Order** is saved per area in `text` under `docOrder.<area>`, as the PDF keys separated by commas. PDFs it does not mention, such as ones added later, follow it.
 
 ## Updating content
 

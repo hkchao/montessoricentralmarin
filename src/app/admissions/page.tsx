@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageHero } from "@/components/PageHero";
 import { Section, SectionHeading } from "@/components/Section";
 import { ArrowIcon, ButtonLink } from "@/components/Button";
-import { DocButton, DocDownloadLink, DocLabel } from "@/components/admin/DocButton";
+import { DocButtonGroup, DocDownloadList } from "@/components/admin/DocButton";
 import { EditableImage } from "@/components/admin/EditableImage";
 import { PhoneLink, EmailLink } from "@/components/ContactBits";
 import { T } from "@/components/T";
@@ -14,28 +14,7 @@ export const metadata: Metadata = {
     "How to apply: tour, application, tuition, sibling discount, and 2026–27 forms.",
 };
 
-function DocIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="size-5 shrink-0 text-sage">
-      <path
-        d="M5.5 2.5h6l3 3v11a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M11.5 2.5v3h3M7.5 10h5M7.5 13h5"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 export default function AdmissionsPage() {
-  const downloads = ["application", "enrollment", "reEnrollment", "tuition", "calendar"] as const;
-
   return (
     <>
       <PageHero
@@ -116,9 +95,13 @@ export default function AdmissionsPage() {
             <SectionHeading kicker={<T k="admissions.tuition.kicker" />} title={<T k="admissions.tuition.title" />} />
           </div>
           <div className="lg:col-span-5 lg:justify-self-end">
-            <DocButton docKey="tuition" variant="navy" size="lg" className="text-center">
-              <T k="admissions.tuition.cta" /> <DocLabel docKey="tuition" />
-            </DocButton>
+            <DocButtonGroup
+              area="admissions.tuition"
+              prefix={<T k="admissions.tuition.cta" />}
+              variant="navy"
+              size="lg"
+              className="text-center"
+            />
           </div>
         </div>
         <div className="mt-12 grid gap-8 md:grid-cols-3">
@@ -155,22 +138,11 @@ export default function AdmissionsPage() {
               <T k="admissions.downloads.note" />
             </p>
           </div>
-          <ul className="grid gap-3 self-start lg:col-span-7">
-            {downloads.map((docKey) => (
-              <li key={docKey}>
-                <DocDownloadLink
-                  docKey={docKey}
-                  className="group flex items-center gap-4 rounded-2xl border border-line bg-cream px-5 py-4 transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-navy/30 hover:shadow-soft"
-                >
-                  <DocIcon />
-                  <span className="flex-1 font-semibold text-navy"><DocLabel docKey={docKey} /></span>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-                    <T k="admissions.downloads.type" />
-                  </span>
-                </DocDownloadLink>
-              </li>
-            ))}
-          </ul>
+          <DocDownloadList
+            area="admissions.downloads"
+            typeLabel={<T k="admissions.downloads.type" />}
+            className="grid gap-3 self-start lg:col-span-7"
+          />
         </div>
       </Section>
     </>

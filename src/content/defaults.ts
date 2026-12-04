@@ -4,6 +4,8 @@ export type DocContent = {
   label: string;
   href: string;
   fileName?: string;
+  /** Areas (see doc-areas.ts) an admin removed this PDF from. */
+  hiddenIn?: string[];
 };
 
 export type ImageContent = {
