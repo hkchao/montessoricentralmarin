@@ -26,8 +26,6 @@ on:
 
 permissions:
   contents: write
-  # Lets the sync merge upstream commits that touch workflow files.
-  workflows: write
 
 jobs:
   sync-and-deploy:
