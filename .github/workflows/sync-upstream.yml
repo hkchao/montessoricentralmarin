@@ -1,19 +1,55 @@
-name: Sync fork from upstream
+name: Sync fork and auto-deploy
+
+# Jed works in his fork (jedmelnik/montessoricentralmarin) and pushes to its
+# main. This workflow pulls his main into this fork on a schedule, then
+# deploys code changes to Vercel with a deploy hook. No human per deploy:
+# the schedule does the sync, the hook does the deploy.
+#
+# Why not Vercel's native GitHub integration? Vercel currently reports
+# "No GitHub events received" for this repo, so pushes alone do not deploy.
+# If the native integration is ever reconnected, this workflow's deploy
+# step should be removed to avoid double deployments (or just leave the
+# hook secret unset, which makes the deploy step a no-op).
+#
+# The deploy step needs a repo secret named VERCEL_DEPLOY_HOOK_URL holding
+# a deploy-hook URL created in the Vercel dashboard (project Settings ->
+# Git -> Deploy Hooks, branch main). Until the secret exists, the deploy
+# step logs a notice and exits successfully; the sync still runs.
 
 on:
+  schedule:
+    # Hourly. Jed's pushes land within about an hour; not immediate by design.
+    - cron: '15 * * * *'
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
+  # Lets the sync merge upstream commits that touch workflow files.
+  workflows: write
 
 jobs:
-  sync:
+  sync-and-deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Merge jedmelnik/montessoricentralmarin main into fork
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Pushes made by the sync itself use GITHUB_TOKEN, which does not
+      # trigger other workflows, so the sync and the deploy live in this
+      # one run: a separate push-triggered deploy workflow would never
+      # fire after a scheduled sync.
+      - name: Sync from Jed's fork
+        id: sync
+        if: github.event_name != 'push'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          before=$(git rev-parse HEAD)
+          echo "before=$before" >> "$GITHUB_OUTPUT"
           code=$(curl -s -o /tmp/merge.json -w "%{http_code}" -X POST \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
@@ -22,4 +58,66 @@ jobs:
           echo "HTTP $code"
           cat /tmp/merge.json
           echo
-          [ "$code" = "200" ]
+          if [ "$code" != "200" ]; then
+            echo "::error::merge-upstream failed with HTTP $code (409 = merge conflict, needs a human; 422 = other reason)"
+            exit 1
+          fi
+          merge_type=$(python3 -c "import json; print(json.load(open('/tmp/merge.json')).get('merge_type', ''))")
+          echo "merge_type=$merge_type" >> "$GITHUB_OUTPUT"
+          if [ "$merge_type" = "none" ]; then
+            echo "Already in sync, nothing merged."
+          else
+            git fetch origin main
+            git reset --hard origin/main
+            echo "Merged upstream ($merge_type); new HEAD $(git rev-parse HEAD)"
+          fi
+          echo "after=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Work out what changed
+        id: diff
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            before="${{ github.event.before }}"
+            after="${{ github.event.after }}"
+            # First push / force-push has no usable 'before'.
+            if [ "$before" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$before" 2>/dev/null; then
+              before="$after^"
+            fi
+          else
+            before="${{ steps.sync.outputs.before }}"
+            after="${{ steps.sync.outputs.after }}"
+          fi
+          echo "range=$before..$after"
+          if [ "$before" = "$after" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No new commits, nothing to deploy."
+            exit 0
+          fi
+          # Same rule as vercel.json ignoreCommand: skip when the only
+          # changes are the admin-publish files (Blob is the live source
+          # for those, so they need no build).
+          if git diff --quiet "$before" "$after" -- . ':(exclude)src/content/published.json' ':(exclude)public/uploads'; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Only admin-publish files changed, skipping deploy."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Code changed, deploy needed."
+          fi
+
+      - name: Deploy to Vercel via deploy hook
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            echo "::notice::VERCEL_DEPLOY_HOOK_URL secret is not set, skipping deploy. Create a deploy hook in the Vercel dashboard (montessoricentralmarin, Settings -> Git -> Deploy Hooks, branch main) and add its URL as a repo secret with this name."
+            exit 0
+          fi
+          code=$(curl -s -o /tmp/hook.json -w "%{http_code}" -X POST "$VERCEL_DEPLOY_HOOK_URL")
+          echo "HTTP $code"
+          cat /tmp/hook.json
+          echo
+          case "$code" in
+            2*) echo "Deploy triggered." ;;
+            *) echo "::error::Deploy hook returned HTTP $code"; exit 1 ;;
+          esac
