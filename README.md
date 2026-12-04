@@ -38,10 +38,11 @@ Run `git pull` before editing locally so admin commits don't conflict with your 
 
 ## PDFs in admin
 
-PDFs appear in three areas, listed with their built-in PDFs in `src/content/doc-areas.ts`: the Admissions "Application forms" list (`admissions.downloads`), the Admissions tuition button (`admissions.tuition`), and the Home calendar button (`home.calendar`). In admin, each area ends with an Add PDF button and each PDF has Remove.
+PDFs appear in three areas, listed with their built-in PDFs in `src/content/doc-areas.ts`: the Admissions "Application forms" list (`admissions.downloads`), the Admissions tuition button (`admissions.tuition`), and the Home calendar button (`home.calendar`). In admin, each area ends with an Add PDF button, and each PDF has Remove and, once the area holds more than one, up and down arrows.
 
 - **Added PDFs** are stored in `docs` under `<area>.added.<time added>` and show after the built-in ones, oldest first.
 - **Removed PDFs** get the area in their `hiddenIn` list, so a PDF shown in two areas (tuition, calendar) can leave one and stay in the other. Publishing drops a removed added PDF along with its uploaded file. A built-in one keeps its entry, or the default would show again.
+- **Order** is saved per area in `text` under `docOrder.<area>`, as the PDF keys separated by commas. PDFs it does not mention, such as ones added later, follow it.
 
 ## Updating content
 

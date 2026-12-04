@@ -18,13 +18,23 @@ export function addedDocKey(area: DocArea) {
   return `${area}${ADDED}${Date.now()}`;
 }
 
-/** Every PDF that belongs to an area, removed ones included: built-in ones first, then added ones oldest first. */
-export function areaDocKeys(docs: Docs, area: DocArea): string[] {
+// The order an admin gave an area's PDFs is kept with the text, as the PDF keys separated by commas,
+// so it is saved, published and reverted like every other edit.
+export function docOrderKey(area: DocArea) {
+  return `docOrder.${area}`;
+}
+
+/**
+ * Every PDF that belongs to an area, removed ones included. They follow the saved order; PDFs it does
+ * not mention come after it, built-in ones first, then added ones oldest first.
+ */
+export function areaDocKeys(docs: Docs, area: DocArea, order = ""): string[] {
   const prefix = `${area}${ADDED}`;
   const added = Object.keys(docs)
     .filter((key) => key.startsWith(prefix))
     .sort((a, b) => Number(a.slice(prefix.length)) - Number(b.slice(prefix.length)));
-  return [...docAreas[area], ...added];
+  const all: string[] = [...docAreas[area], ...added];
+  return [...new Set([...order.split(",").filter((key) => all.includes(key)), ...all])];
 }
 
 export function isHiddenIn(doc: DocContent, area: string) {
