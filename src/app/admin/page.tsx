@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { draftMode } from "next/headers";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/app/admin/LoginForm";
 import { hasAdminSession } from "@/lib/admin-session";
@@ -9,7 +10,9 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPage() {
-  if (await hasAdminSession()) redirect("/");
+  // Admin mode needs the session and Draft Mode both. Draft Mode ends sooner, when the browser closes or
+  // the site is rebuilt, so a visitor left with only the session still gets the form to sign in again.
+  if ((await hasAdminSession()) && (await draftMode()).isEnabled) redirect("/");
 
   return (
     <section className="site-wrap flex min-h-[70vh] items-center justify-center py-24">
